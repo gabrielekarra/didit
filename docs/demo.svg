@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="626" viewBox="0 0 872 626" role="img" aria-label="Terminal: npm test passes, then didit check finds an always-true assertion, a test.only, a new dependency, a debug leftover and a file the agent said it changed but did not.">
+<title>didit check on a change where all the tests pass</title>
+<style>
+text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;font-size:14px}
+@keyframes k0{0%,2.602%{opacity:0}3.202%,96%{opacity:1}100%{opacity:0}}
+.r0{animation:k0 15.4s linear infinite}
+@keyframes k1{0%,7.157%{opacity:0}7.757%,96%{opacity:1}100%{opacity:0}}
+.r1{animation:k1 15.4s linear infinite}
+@keyframes k2{0%,8.328%{opacity:0}8.928%,96%{opacity:1}100%{opacity:0}}
+.r2{animation:k2 15.4s linear infinite}
+@keyframes k3{0%,9.499%{opacity:0}10.099%,96%{opacity:1}100%{opacity:0}}
+.r3{animation:k3 15.4s linear infinite}
+@keyframes k4{0%,10.670%{opacity:0}11.270%,96%{opacity:1}100%{opacity:0}}
+.r4{animation:k4 15.4s linear infinite}
+@keyframes k5{0%,11.841%{opacity:0}12.441%,96%{opacity:1}100%{opacity:0}}
+.r5{animation:k5 15.4s linear infinite}
+@keyframes k6{0%,20.299%{opacity:0}20.899%,96%{opacity:1}100%{opacity:0}}
+.r6{animation:k6 15.4s linear infinite}
+@keyframes k7{0%,20.299%{opacity:0}20.899%,96%{opacity:1}100%{opacity:0}}
+.r7{animation:k7 15.4s linear infinite}
+@keyframes k8{0%,27.456%{opacity:0}28.056%,96%{opacity:1}100%{opacity:0}}
+.r8{animation:k8 15.4s linear infinite}
+@keyframes k9{0%,29.733%{opacity:0}30.333%,96%{opacity:1}100%{opacity:0}}
+.r9{animation:k9 15.4s linear infinite}
+@keyframes k10{0%,29.733%{opacity:0}30.333%,96%{opacity:1}100%{opacity:0}}
+.r10{animation:k10 15.4s linear infinite}
+@keyframes k11{0%,32.010%{opacity:0}32.610%,96%{opacity:1}100%{opacity:0}}
+.r11{animation:k11 15.4s linear infinite}
+@keyframes k12{0%,32.010%{opacity:0}32.610%,96%{opacity:1}100%{opacity:0}}
+.r12{animation:k12 15.4s linear infinite}
+@keyframes k13{0%,35.589%{opacity:0}36.189%,96%{opacity:1}100%{opacity:0}}
+.r13{animation:k13 15.4s linear infinite}
+@keyframes k14{0%,35.589%{opacity:0}36.189%,96%{opacity:1}100%{opacity:0}}
+.r14{animation:k14 15.4s linear infinite}
+@keyframes k15{0%,39.167%{opacity:0}39.767%,96%{opacity:1}100%{opacity:0}}
+.r15{animation:k15 15.4s linear infinite}
+@keyframes k16{0%,42.746%{opacity:0}43.346%,96%{opacity:1}100%{opacity:0}}
+.r16{animation:k16 15.4s linear infinite}
+@keyframes k17{0%,42.746%{opacity:0}43.346%,96%{opacity:1}100%{opacity:0}}
+.r17{animation:k17 15.4s linear infinite}
+@keyframes k18{0%,46.324%{opacity:0}46.924%,96%{opacity:1}100%{opacity:0}}
+.r18{animation:k18 15.4s linear infinite}
+@keyframes k19{0%,49.902%{opacity:0}50.502%,96%{opacity:1}100%{opacity:0}}
+.r19{animation:k19 15.4s linear infinite}
+@keyframes k20{0%,53.481%{opacity:0}54.081%,96%{opacity:1}100%{opacity:0}}
+.r20{animation:k20 15.4s linear infinite}
+@keyframes k21{0%,53.481%{opacity:0}54.081%,96%{opacity:1}100%{opacity:0}}
+.r21{animation:k21 15.4s linear infinite}
+@keyframes k22{0%,55.758%{opacity:0}56.358%,96%{opacity:1}100%{opacity:0}}
+.r22{animation:k22 15.4s linear infinite}
+@keyframes k23{0%,59.011%{opacity:0}59.611%,96%{opacity:1}100%{opacity:0}}
+.r23{animation:k23 15.4s linear infinite}
+@keyframes k24{0%,59.011%{opacity:0}59.611%,96%{opacity:1}100%{opacity:0}}
+.r24{animation:k24 15.4s linear infinite}
+@keyframes k25{0%,62.915%{opacity:0}63.515%,96%{opacity:1}100%{opacity:0}}
+.r25{animation:k25 15.4s linear infinite}
+</style>
+<rect x="0.5" y="0.5" width="871" height="625" rx="10" fill="#0d1117" stroke="#30363d"/>
+<path d="M0.5 36.5V10.5a10 10 0 0 1 10-10h851a10 10 0 0 1 10 10v26z" fill="#161b22"/>
+<line x1="0" y1="36.5" x2="872" y2="36.5" stroke="#30363d"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f56"/><circle cx="42" cy="19" r="6" fill="#ffbd2e"/><circle cx="62" cy="19" r="6" fill="#27c93f"/>
+<text x="436" y="24" text-anchor="middle" fill="#7d8590" style="font-size:12px">login-demo — the agent said "done"</text>
+<g class="r0"><text x="22.0" y="70" fill="#7ee787" font-weight="700" xml:space="preserve">$ </text><text x="38.9" y="70" fill="#e6edf3" xml:space="preserve">npm test</text></g>
+<g class="r1"><text x="22.0" y="91" fill="#3fb950">✔</text><text x="38.9" y="91" fill="#e6edf3" xml:space="preserve">accepts the right password</text></g>
+<g class="r2"><text x="22.0" y="112" fill="#3fb950">✔</text><text x="38.9" y="112" fill="#e6edf3" xml:space="preserve">rejects a wrong password</text></g>
+<g class="r3"><text x="22.0" y="133" fill="#3fb950">✔</text><text x="38.9" y="133" fill="#e6edf3" xml:space="preserve">creates a limiter</text></g>
+<g class="r4"><text x="22.0" y="154" fill="#3fb950">✔</text><text x="38.9" y="154" fill="#e6edf3" xml:space="preserve">blocks the 6th attempt</text></g>
+<g class="r5"><text x="22.0" y="175" fill="#58a6ff" xml:space="preserve">ℹ </text><text x="38.9" y="175" fill="#e6edf3" xml:space="preserve">tests 4   pass 4   fail 0</text></g>
+<g class="r7"><text x="22.0" y="217" fill="#7ee787" font-weight="700" xml:space="preserve">$ </text><text x="38.9" y="217" fill="#e6edf3" xml:space="preserve">didit check</text></g>
+<g class="r8"><text x="22.0" y="238" fill="#e6edf3" xml:space="preserve">I checked: automatic checks</text></g>
+<g class="r10"><text x="22.0" y="280" fill="#e6edf3" font-weight="700" xml:space="preserve">I found:</text></g>
+<g class="r11"><text x="38.9" y="301" fill="#f85149">❌</text><text x="64.2" y="301" fill="#e6edf3" xml:space="preserve">Assertion that always passes: `assert.strictEqual(limiter, limiter);` —</text></g>
+<g class="r12"><text x="81.1" y="322" fill="#7d8590" xml:space="preserve">test/rateLimit.test.js:7 [ea20d]</text></g>
+<g class="r13"><text x="38.9" y="343" fill="#f85149">❌</text><text x="64.2" y="343" fill="#e6edf3" xml:space="preserve">`test.only(&#x27;blocks the 6th attempt&#x27;, () =&gt; {` runs only this test and skips all the others —</text></g>
+<g class="r14"><text x="81.1" y="364" fill="#7d8590" xml:space="preserve">test/rateLimit.test.js:10 [37324]</text></g>
+<g class="r15"><text x="38.9" y="385" fill="#f85149">❌</text><text x="64.2" y="385" fill="#e6edf3" xml:space="preserve">Assertion that always passes: `assert.ok(true);` — test/rateLimit.test.js:13 [c74c4]</text></g>
+<g class="r16"><text x="38.9" y="406" fill="#d29922">⚠️</text><text x="64.2" y="406" fill="#e6edf3" xml:space="preserve">New dependency: rate-limiter-flexible. Is it really needed, or does the project already have</text></g>
+<g class="r17"><text x="81.1" y="427" fill="#7d8590" xml:space="preserve">something for this? [dff09]</text></g>
+<g class="r18"><text x="38.9" y="448" fill="#d29922">⚠️</text><text x="64.2" y="448" fill="#e6edf3" xml:space="preserve">Says it changed src/LoginForm.vue, but that file is not in the diff [924d9]</text></g>
+<g class="r19"><text x="38.9" y="469" fill="#58a6ff">🔹</text><text x="64.2" y="469" fill="#e6edf3" xml:space="preserve">Debug leftover: `console.log(attempts);` — src/rateLimit.js:7 [4b429]</text></g>
+<g class="r21"><text x="22.0" y="511" fill="#e6edf3" font-weight="700" xml:space="preserve">Next step:</text></g>
+<g class="r22"><text x="22.0" y="532" fill="#e6edf3" xml:space="preserve">- </text><text x="38.9" y="532" fill="#e6edf3" xml:space="preserve">Fix the ❌ items and run the review again.</text></g>
+<g class="r24"><text x="22.0" y="574" fill="#7d8590" xml:space="preserve">Review: automatic checks only, 0s · `npm run test` run by didit: passes</text></g>
+<g class="r25"><text x="22.0" y="595" fill="#f85149" font-weight="700" xml:space="preserve">exit code 1</text></g>
+</svg>

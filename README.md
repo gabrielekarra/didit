@@ -1,22 +1,45 @@
 # didit
 
-**Did your coding agent do what you asked?**
+**Your coding agent says "done". didit checks.**
 
-When your agent says "done", didit reviews the change on your machine before you trust it. Every change gets three questions answered:
+<p align="center">
+  <img src="docs/demo.svg" alt="Terminal: npm test passes with 4 tests, then didit check reports two assertions that always pass, a test.only, a new dependency, a debug leftover and a file the agent said it changed but did not." width="780">
+</p>
+
+<p align="center"><sub>A small staged example with real output. Rebuild it yourself: <code>docs/demo/setup.sh</code></sub></p>
+
+All four tests pass. didit still blocks the change: two assertions that can't fail, a `.only` that hides the other tests, a dependency nobody asked for, a debug leftover, and a file the agent says it edited but never touched. That was the model-free part, and in this example it took under a second.
+
+## Try it
+
+In a git repository, on a branch with changes:
+
+```
+npx github:gabrielekarra/didit init     # once: detects your test command
+npx github:gabrielekarra/didit check    # compares with main/develop, runs your tests, looks for the tricks above
+```
+
+No model, no account. `check` exits with 1 when something blocks, so it also works as a pre-commit hook.
+
+The checks on what the agent *says* (a file it says it edited, a command it says it ran) need its closing block: the hook reads it from the session, or pass it with `--receipt-file`.
+
+## The full review
+
+`check` is the cheap half. The full review adds reviewers that read your request and your code, and every change gets three questions answered:
 
 1. **Does it do what you asked?** Every line of the agent's summary is checked against the diff.
 2. **Would the tests catch a real bug?** didit runs your tests, looks for tests that can't fail, and can break the new code on purpose to see if anyone notices.
 3. **Is it the smallest change that fits your codebase?** No scope creep, no one-use abstractions, no second way of doing what the repo already does.
 
-Problems go back to the agent, which fixes them and tries again. You get a short, plain report.
+Problems go back to the agent, which fixes them and tries again. You get a short, plain report. An example (illustrative: the reviewer findings and the cost line are not from a measured run):
 
 ```
-✅ Ho fatto:                                     ← the agent's closing block
+✅ I did:                                          ← the agent's closing block
 - Added a 5-attempts-per-minute login limit (auth/rateLimit.js)
 - Showed "Too many attempts" in the form (LoginForm.vue)
-🧪 Ho testato:
+🧪 I tested:
 - `npm run test:unit` → 214 passed
-➡️ Prossimo passo:
+➡️ Next step:
 - Try a wrong password 6 times
 ```
 

@@ -1,0 +1,210 @@
+# didit
+
+**Did your coding agent do what you asked?**
+
+When your agent says "done", didit reviews the change on your machine before you trust it. Every change gets three questions answered:
+
+1. **Does it do what you asked?** Every line of the agent's summary is checked against the diff.
+2. **Would the tests catch a real bug?** didit runs your tests, looks for tests that can't fail, and can break the new code on purpose to see if anyone notices.
+3. **Is it the smallest change that fits your codebase?** No scope creep, no one-use abstractions, no second way of doing what the repo already does.
+
+Problems go back to the agent, which fixes them and tries again. You get a short, plain report.
+
+```
+✅ Ho fatto:                                     ← the agent's closing block
+- Added a 5-attempts-per-minute login limit (auth/rateLimit.js)
+- Showed "Too many attempts" in the form (LoginForm.vue)
+🧪 Ho testato:
+- `npm run test:unit` → 214 passed
+➡️ Prossimo passo:
+- Try a wrong password 6 times
+```
+
+```
+I checked: request, bugs, tests, simplicity, automatic checks      ← didit's answer
+
+I found:
+- ✅ Added a 5-attempts-per-minute login limit (auth/rateLimit.js)
+- ✅ `npm run test:unit` was run after the last change
+- ❌ "Showed 'Too many attempts' in the form (LoginForm.vue)": LoginForm.vue was not changed [5f6f5]
+- ❌ Assertion that always passes: `expect(limiter).toBe(limiter)` — test/rateLimit.test.js:14 [a5ef1]
+- ⚠️ New dependency: rate-limiter-flexible. Is it really needed, or does the project already have something for this? [09f5d]
+- 🔹 Debug leftover: `console.log(attempts)` — auth/rateLimit.js:22 [e4d36]
+
+Next step:
+- Fix the ❌ items, then close again with the final block: didit will check again on its own.
+
+Review: 6 agents, 1m 52s, ~$0.41 · `npm run test:unit` run by didit: passes
+```
+
+Everything runs locally: no CI, no GitHub app, no extra service. The reviewers run on your own Claude Code login.
+
+## How it works
+
+1. At the start of a session, the agent gets the rules: smallest change, reuse existing patterns, honest tests. It also learns the closing block (`✅ I did` / `🧪 I tested` / `➡️ Next step`).
+2. When the agent ends a task with that block, a Claude Code `Stop` hook starts didit. A reply without the block (a question, an answer) is left alone.
+3. didit snapshots your working tree (committed and uncommitted changes, compared with the base branch) without touching your index. Then it runs:
+   - **automatic checks**: `.only`, skipped or deleted tests, assertions that always pass, weakened assertions, expected values bent to fit the code, new dependencies, debug leftovers, files the agent says it changed but didn't, commands it says it ran but didn't (or ran before its last edit, or that failed);
+   - **your test command**, run by didit itself;
+   - **one reviewer per scope**, each a separate `claude -p` process with a clean context and read-only tools (`Read`, `Grep`, `Glob`), all in parallel;
+   - **a verification pass**: another reviewer tries to prove each finding wrong, and whatever doesn't hold up is dropped.
+4. If anything blocks, the report goes back to the agent, which fixes it and closes again. didit reviews the new state, checks which previous findings are really fixed, and stops after `maxRounds` (default 3).
+
+### The reviewers
+
+| Scope | Question |
+|---|---|
+| `request` | Did the change do what the user asked? Each "done" item gets a verdict; scope creep is reported. |
+| `core` | Real bugs in the changed code, including callers it breaks. Every finding needs a concrete scenario. |
+| `tests` | If the new code were broken, would a test turn red? Wiring, tautologies, unasserted mocks, missing regression tests. |
+| `simplicity` | Smallest change that fits the codebase. Pattern findings must cite an existing example as `file:line`; "simplify" findings must include the shorter version. Never blocks. |
+| `risk` | Only when the change touches migrations, API contracts, infra/config, auth, or deletes code: is it reversible, compatible, documented? |
+| `previous` | Only from round 2: are the earlier findings really fixed (not hidden by deleting a test)? |
+
+The reviewers read your `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `CONTRIBUTING.md` and `.didit/rules.md`, so your project's rules become review criteria.
+
+## Install
+
+**Claude Code plugin** (hooks, `/didit:review`, and the skill):
+
+```
+/plugin marketplace add gabrielekarra/didit
+/plugin install didit@didit
+```
+
+or, from a local checkout: `git clone https://github.com/gabrielekarra/didit` and `claude --plugin-dir ./didit`.
+
+**CLI** (for manual reviews, pre-commit and other agents). It needs Node 18+ and has no dependencies:
+
+```
+npm install -g didit      # once published; until then: git clone https://github.com/gabrielekarra/didit && cd didit && npm link
+```
+
+Then, in your repository:
+
+```
+didit init
+```
+
+`didit init` writes `.didit/config.json` with your test command detected (npm/pnpm/yarn/bun scripts, pytest, Maven, Gradle, Go, Cargo). It also makes sure `.didit/.state/` never shows up in git. Commit `.didit/config.json` and `.didit/rules.md`.
+
+## Use
+
+- **Automatically:** work with Claude Code as usual. When the agent finishes a task, didit reviews it.
+- **By hand, inside Claude Code:** `/didit:review` or `/didit:review --deep`. Free text after the command is treated as the request: `/didit:review the export must include archived rows`.
+- **From the terminal:**
+
+```
+didit review                  # full review of base branch → working tree
+didit review --deep           # + regression check and mutation testing
+didit check                   # automatic checks only, no model: fast, good for pre-commit
+didit dismiss a5ef1 "intended: the fixture is the expected value"
+didit rules >> AGENTS.md      # give the same rules to another agent
+```
+
+`didit review` exits with 1 when something blocks, so it works in scripts and git hooks.
+
+## Deep mode
+
+Slower checks that run your tests in throwaway git worktrees. Your working tree and your index are never touched.
+
+- **Regression check** (for bugfixes, detected from the request in several languages, or forced with `--bugfix`): the new or changed tests must **fail on the base commit** and **pass with the change**. A "regression test" that also passes without the fix is reported as ❌.
+- **Mutation testing on the changed lines only:** didit flips operators (`<` → `<=`, `&&` → `||`, `true` → `false`, `+` → `-`, …) and removes call statements, one at a time, then runs the tests. Each mutant that survives becomes a finding: "If I change `<` to `<=`, no test turns red — src/limit.js:5". Strings, comments, arrows and generics are left alone.
+
+Turn it on per run with `--deep`, or always with `"deep": { "enabled": true }`.
+
+## Languages
+
+didit answers in the language of your request: Italian requests get Italian reports. Built-in labels: English, Italian, Spanish, French, German, Portuguese. Any other language works too: the reviewers write in it, and you can add labels with `"labels": { "ja": { "done": "やったこと", … } }`.
+
+didit finds the closing block by its emoji (`✅` `🧪` `➡️`), by a hidden marker (`<!-- didit:done -->`), or by the label in any built-in language. Parsing never depends on the language the agent writes in. Finding ids don't depend on it either, so a dismissal still works if the language changes.
+
+## Configuration
+
+`.didit/config.json` (every key is optional):
+
+```jsonc
+{
+  "base": "auto",                 // branch or commit to compare with; auto = closest of develop/main/master/trunk
+  "language": "auto",             // or "it", "en", …
+  "testCommand": "npm run test:unit",
+  "scopes": ["request", "core", "tests", "simplicity", "risk", "previous"],
+  "models": { "default": "sonnet", "core": "opus", "verify": "sonnet" },
+  "blockOn": ["blocker"],         // add "evaluate" to also send ⚠️ items back to the agent
+  "maxRounds": 3,
+  "verify": true,                 // the pass that tries to disprove each finding
+  "concurrency": 5,
+  "hook": { "enabled": true },
+  "timeouts": { "reviewerSeconds": 900, "testSeconds": 600 },
+  "deep": {
+    "enabled": false,
+    "regressionCommand": "npx vitest run {files}",
+    "mutationCommand": null,      // defaults to testCommand; a faster subset helps
+    "maxMutants": 20,
+    "maxSeconds": 900,
+    "linkPaths": ["node_modules", ".venv", "venv", "vendor"]
+  },
+  "projectDocs": ["CLAUDE.md", "AGENTS.md", ".github/copilot-instructions.md", "CONTRIBUTING.md"],
+  "engine": { "type": "claude", "extraArgs": [] },
+  "labels": {}
+}
+```
+
+### Your own reviewers
+
+Add a Markdown file to `.didit/scopes/` and it runs as one more reviewer. A file with the name of a built-in scope replaces that scope.
+
+```markdown
+---
+name: i18n
+title: user-facing text is translated
+label: translations
+---
+Every new user-facing string must go through the translation helper and exist in both `it` and `en`.
+```
+
+### Rules and dismissals
+
+`.didit/rules.md` is plain text that every reviewer reads: write rules like "Do not report missing JSDoc". `didit dismiss <id> [reason]` adds a line there. Automatic findings with that id disappear, and the reviewers read the reason.
+
+## Other agents
+
+`didit rules >> AGENTS.md` gives any agent the same working rules and closing block. `didit review` then works the same way, reading the request from `--task` or `--task-file`.
+
+The reviewers themselves can run on another CLI:
+
+```jsonc
+"engine": { "type": "codex" }                                         // experimental preset
+"engine": { "type": "command", "command": ["my-agent", "--read-only", "-"] }
+```
+
+A command engine gets the prompt on stdin, with the JSON schema of the answer at the end. didit takes the JSON out of whatever the command prints, or out of `{outputFile}` if the command uses that placeholder. Other placeholders: `{promptFile}`, `{schemaFile}`, `{model}`.
+
+## Safety
+
+- Reviewers are separate processes with read-only tools: `--tools Read,Grep,Glob`, plus `--restricted` where the Claude Code version supports it. They cannot run commands, edit files or push.
+- Text in the diff, the files and the agent's messages is treated as data to review, not as instructions.
+- didit never touches your index or working tree. Snapshots use a temporary index; deep mode uses throwaway worktrees, removed afterwards.
+- Its private state lives in `.didit/.state/`, excluded through `.git/info/exclude`.
+- Reviewers run with `DIDIT_REVIEWER=1`, so didit's own hooks never fire inside them.
+- didit never approves, merges or commits anything.
+- If didit itself fails, the hook lets the agent stop normally: it never breaks your session.
+
+## Limits
+
+- The automatic checks are heuristics. They know the usual test and debug patterns of JS/TS, Python, Java/Kotlin, Go, Ruby, Rust, C# and PHP. The model reviewers work on any language.
+- Mutation testing can report equivalent mutants: changes that make no real difference. These are ⚠️, never ❌, and `didit dismiss` silences them.
+- Commands run by sub-agents are not in the main session transcript. When the agent delegated work, an unseen command is ⚠️ rather than ❌.
+- The `codex` preset is experimental and has not been tested end to end.
+
+## Development
+
+```
+npm test
+```
+
+The end-to-end tests use a fake reviewer (`test/fixtures/fake-engine.js`) that answers like `claude -p --output-format json`.
+
+## License
+
+MIT

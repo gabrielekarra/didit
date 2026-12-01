@@ -1,0 +1,46 @@
+{
+  "name": "didit",
+  "version": "0.1.0",
+  "description": "Did your coding agent do what you asked? A local review that checks the request, the tests and the size of the change before you trust it.",
+  "type": "module",
+  "bin": {
+    "didit": "bin/didit.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scopes/",
+    "prompts/",
+    "skills/",
+    "commands/",
+    "hooks/",
+    ".claude-plugin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "claude-code",
+    "code-review",
+    "ai-agents",
+    "coding-agent",
+    "testing",
+    "mutation-testing",
+    "plugin"
+  ],
+  "license": "MIT",
+  "author": "gabrielekarra",
+  "homepage": "https://github.com/gabrielekarra/didit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gabrielekarra/didit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gabrielekarra/didit/issues"
+  }
+}

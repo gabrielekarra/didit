@@ -1,0 +1,3 @@
+node_modules/
+.didit/.state/
+*.log

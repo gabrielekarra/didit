@@ -1,7 +1,7 @@
 {
   "name": "didit",
   "displayName": "didit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Did your agent do what you asked? When a task ends, a separate local review checks the request, the tests and the size of the change, and sends problems back to the agent to fix.",
   "author": {
     "name": "gabrielekarra",

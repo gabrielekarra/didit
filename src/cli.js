@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { configPath, detectRegressionCommand, detectTestCommand, loadConfig } from './config.js';
 import { ensureExcluded, repoRoot } from './git.js';
-import { hookSessionStart, hookStop } from './hook.js';
+import { AGENTS, formatPassThrough } from './agents.js';
+import { hookPrompt, hookResponse, hookSessionStart, hookStop } from './hook.js';
+import { installAgent } from './install.js';
 import { makeT, resolveLanguage } from './i18n.js';
 import { parseReceipt } from './receipt.js';
 import { collectChange, review } from './review.js';
@@ -20,8 +22,11 @@ Usage:
   didit review [options]         review the current change (base branch → working tree)
   didit check                    automatic checks only, no model (fast, for pre-commit)
   didit dismiss <id> [reason]    never report this finding again (writes .didit/rules.md)
+  didit install <agent>...       set didit up for codex, gemini, cursor or opencode in this repository
+  didit last                     print the last review
   didit rules                    print the working rules for agents (paste into AGENTS.md)
-  didit hook <stop|session-start>  entry point for Claude Code hooks (reads JSON on stdin)
+  didit hook <event> [--agent a] entry point for agent hooks (reads JSON on stdin)
+                                 events: stop, session-start, prompt, response
 
 Review options:
   --deep                 also run the regression check and mutation testing (slower)
@@ -172,7 +177,7 @@ function cmdInit() {
   console.log(`  testCommand: ${testCommand || '(none found — set it so didit can run your tests)'}`);
   console.log(`  regressionCommand: ${regressionCommand || '(none — needed only for --deep)'}`);
   console.log('  private state goes in .didit/.state/ (already excluded from git).');
-  console.log('\nUsing an agent other than Claude Code? Run: didit rules >> AGENTS.md');
+  console.log('\nUsing Codex, Gemini CLI, Cursor or opencode? Run: didit install <agent>');
   return 0;
 }
 
@@ -199,6 +204,7 @@ function cmdDismiss(opts) {
 
 async function cmdHook(opts) {
   const event = opts._[1];
+  const agent = opts.agent || 'claude';
   let input = {};
   try {
     input = JSON.parse(readStdin() || '{}');
@@ -206,17 +212,52 @@ async function cmdHook(opts) {
     input = {};
   }
   try {
+    if (!AGENTS.includes(agent)) throw new Error(`unknown agent "${agent}" (known: ${AGENTS.join(', ')})`);
     let out = null;
-    if (event === 'stop') out = await hookStop(input, { log: (m) => process.stderr.write(m + '\n') });
-    else if (event === 'session-start') out = hookSessionStart(input);
-    else {
-      console.error(`didit: unknown hook "${event}"`);
-      return 0;
-    }
+    if (event === 'stop') out = await hookStop(input, { agent, log: (m) => process.stderr.write(m + '\n') });
+    else if (event === 'session-start') out = hookSessionStart(input, { agent });
+    else if (event === 'prompt') out = hookPrompt(input, { agent });
+    else if (event === 'response') out = hookResponse(input, { agent });
+    else throw new Error(`unknown hook "${event}"`);
     if (out) process.stdout.write(JSON.stringify(out));
   } catch (e) {
     // Never break the user's session because of didit.
     process.stderr.write(`didit: ${e && e.message ? e.message : e}\n`);
+    const passThrough = formatPassThrough(agent, event);
+    if (passThrough) process.stdout.write(JSON.stringify(passThrough));
+  }
+  return 0;
+}
+
+function cmdLast() {
+  const root = requireRoot();
+  const text = readText(path.join(root, '.didit', '.state', 'last-review.md'));
+  if (!text.trim()) {
+    console.log('didit: no review yet.');
+    return 0;
+  }
+  console.log(text.trimEnd());
+  return 0;
+}
+
+function cmdInstall(opts) {
+  const root = requireRoot();
+  const agents = opts._.slice(1);
+  if (!agents.length) {
+    console.error(`usage: didit install <${AGENTS.join('|')}> [...]`);
+    return 2;
+  }
+  for (const agent of agents) {
+    if (!AGENTS.includes(agent)) {
+      console.error(`didit: unknown agent "${agent}" (known: ${AGENTS.join(', ')})`);
+      return 2;
+    }
+  }
+  for (const agent of agents) {
+    const res = installAgent(root, agent);
+    console.log(`didit: ${agent}`);
+    for (const f of res.files) console.log(`  wrote ${f}`);
+    for (const n of res.notes) console.log(`  ${n}`);
   }
   return 0;
 }
@@ -242,6 +283,10 @@ export async function main(argv) {
       return 0;
     case 'hook':
       return cmdHook(opts);
+    case 'install':
+      return cmdInstall(opts);
+    case 'last':
+      return cmdLast();
     default:
       console.log(HELP);
       return cmd && cmd !== 'help' ? 2 : 0;

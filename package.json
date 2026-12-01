@@ -1,6 +1,6 @@
 {
   "name": "didit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Did your coding agent do what you asked? A local review that checks the request, the tests and the size of the change before you trust it.",
   "type": "module",
   "bin": {
@@ -14,6 +14,7 @@
     "skills/",
     "commands/",
     "hooks/",
+    "integrations/",
     ".claude-plugin/",
     "README.md",
     "LICENSE"

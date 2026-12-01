@@ -37,7 +37,7 @@ Next step:
 Review: 6 agents, 1m 52s, ~$0.41 · `npm run test:unit` run by didit: passes
 ```
 
-Everything runs locally: no CI, no GitHub app, no extra service. The reviewers run on your own Claude Code login.
+Everything runs locally: no CI, no GitHub app, no extra service. It works with Claude Code, Codex CLI, Gemini CLI, Cursor and opencode, and the reviewers run on your own login.
 
 ## How it works
 
@@ -169,16 +169,40 @@ Every new user-facing string must go through the translation helper and exist in
 
 ## Other agents
 
-`didit rules >> AGENTS.md` gives any agent the same working rules and closing block. `didit review` then works the same way, reading the request from `--task` or `--task-file`.
+didit plugs into the end-of-turn hook of other coding agents too. One command per agent, in your repository:
 
-The reviewers themselves can run on another CLI:
+```
+didit install codex       # .codex/hooks.json
+didit install gemini      # .gemini/settings.json
+didit install cursor      # .cursor/hooks.json + .cursor/rules/didit.mdc
+didit install opencode    # .opencode/plugins/didit.js + a didit section in AGENTS.md
+```
+
+`didit install` merges with the hooks you already have and replaces only its own entries, so running it again is safe. A config file it cannot parse (for example a `settings.json` with comments) is left untouched, with a note. Commit the files so the whole team gets the review. Install didit on PATH first (`npm link` in a checkout, or the npm package); otherwise the config points to your local checkout and works only on your machine.
+
+| Agent | When didit runs | Findings go back to the agent | Report shown to you | Where the request comes from |
+|---|---|---|---|---|
+| Claude Code (plugin) | `Stop` | ✅ | ✅ | session transcript |
+| Codex CLI | `Stop` | ✅ | ✅ | `UserPromptSubmit` + session file |
+| Gemini CLI | `AfterAgent` | ✅ (retry turn) | ✅ | the turn's prompt |
+| Cursor | `stop` | ✅ (follow-up message) | `didit last` | `beforeSubmitPrompt` |
+| opencode | `session.idle` (plugin) | ✅ | ✅ (in the session) | session messages |
+
+Each agent gets the same working rules and closing block: through its session-start hook (Codex, Gemini CLI), a Cursor rule, or a section in `AGENTS.md` (opencode). For any other agent, `didit rules >> AGENTS.md` plus `didit review` (with `--task` or `--task-file`) does the same by hand.
+
+`didit last` prints the last review, whichever agent triggered it.
+
+### Reviewers on another CLI
+
+The reviewers themselves can run on another agent's CLI, read-only:
 
 ```jsonc
-"engine": { "type": "codex" }                                         // experimental preset
+"engine": { "type": "codex" }                              // codex exec --sandbox read-only
+"engine": { "type": "gemini", "model": "gemini-2.5-pro" }  // gemini --approval-mode plan
 "engine": { "type": "command", "command": ["my-agent", "--read-only", "-"] }
 ```
 
-A command engine gets the prompt on stdin, with the JSON schema of the answer at the end. didit takes the JSON out of whatever the command prints, or out of `{outputFile}` if the command uses that placeholder. Other placeholders: `{promptFile}`, `{schemaFile}`, `{model}`.
+`engine.model` picks one model for every reviewer (the `models` map uses Claude model names). A command engine gets the prompt on stdin, with the JSON schema of the answer at the end. didit takes the JSON out of whatever the command prints, or out of `{outputFile}` if the command uses that placeholder. Other placeholders: `{promptFile}`, `{schemaFile}`, `{model}`.
 
 ## Safety
 
@@ -195,7 +219,9 @@ A command engine gets the prompt on stdin, with the JSON schema of the answer at
 - The automatic checks are heuristics. They know the usual test and debug patterns of JS/TS, Python, Java/Kotlin, Go, Ruby, Rust, C# and PHP. The model reviewers work on any language.
 - Mutation testing can report equivalent mutants: changes that make no real difference. These are ⚠️, never ❌, and `didit dismiss` silences them.
 - Commands run by sub-agents are not in the main session transcript. When the agent delegated work, an unseen command is ⚠️ rather than ❌.
-- The `codex` preset is experimental and has not been tested end to end.
+- The Codex, Gemini CLI, Cursor and opencode integrations follow each tool's documented hook format and are tested with simulated inputs (for opencode, the real plugin against a fake client). They have not yet run inside those tools. The same goes for the `codex` and `gemini` reviewer presets.
+- Codex loads repository hooks only for trusted projects, and some versions need `[features] codex_hooks = true` in `~/.codex/config.toml`. Reading Codex session files is best-effort: if it fails, didit still gets the request from `UserPromptSubmit`.
+- Cursor's stop hook cannot show a message: a review with nothing blocking is saved for `didit last`. Long reviews may hit Cursor's hook time limit.
 
 ## Development
 
@@ -203,7 +229,7 @@ A command engine gets the prompt on stdin, with the JSON schema of the answer at
 npm test
 ```
 
-The end-to-end tests use a fake reviewer (`test/fixtures/fake-engine.js`) that answers like `claude -p --output-format json`.
+The end-to-end tests use a fake reviewer (`test/fixtures/fake-engine.js`) that answers like `claude -p --output-format json`, and simulate the hook inputs of each supported agent.
 
 ## License
 

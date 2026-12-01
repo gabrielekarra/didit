@@ -92,6 +92,79 @@ export function parseTranscript(file) {
   return out;
 }
 
+function codexText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content
+    .filter((c) => c && typeof c.text === 'string')
+    .map((c) => c.text)
+    .join('\n');
+}
+
+/**
+ * Best-effort reader for Codex session files (JSONL "rollout" files). The format is not a stable
+ * public API, so anything unexpected is skipped; didit also records prompts through hooks.
+ */
+export function parseCodexTranscript(file) {
+  const out = { requests: [], lastAssistantText: '', timeline: [] };
+  if (!file || !fs.existsSync(file)) return out;
+  const byCall = new Map();
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const p = e.payload || e.item || e;
+    if (!p || typeof p !== 'object') continue;
+    if (e.type === 'event_msg' && p.type === 'user_message' && typeof p.message === 'string') {
+      const text = cleanUserText(p.message);
+      if (text && out.requests[out.requests.length - 1] !== text) out.requests.push(text);
+    } else if (p.type === 'message' && p.role === 'user') {
+      const text = cleanUserText(codexText(p.content));
+      if (text && !/^<(environment_context|user_instructions|permissions)/.test(text) && !text.startsWith('# AGENTS.md') && out.requests[out.requests.length - 1] !== text) {
+        out.requests.push(text);
+      }
+    } else if (p.type === 'message' && p.role === 'assistant') {
+      const text = codexText(p.content);
+      if (text.trim()) out.lastAssistantText = text;
+    } else if (p.type === 'function_call' || p.type === 'custom_tool_call' || p.type === 'local_shell_call') {
+      let args = {};
+      try {
+        args = typeof p.arguments === 'string' ? JSON.parse(p.arguments) : p.arguments || p.action || {};
+      } catch {
+        args = {};
+      }
+      const raw = Array.isArray(args.command) ? args.command.join(' ') : String(args.cmd || args.command || p.input || '');
+      const step = p.name === 'apply_patch' || /\bapply_patch\b/.test(raw) ? { kind: 'edit', tool: 'apply_patch', file: '' } : raw ? { kind: 'bash', tool: p.name || 'shell', command: raw, ok: null } : null;
+      if (step) {
+        step.index = out.timeline.length;
+        out.timeline.push(step);
+        if (p.call_id) byCall.set(p.call_id, step);
+      }
+    } else if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output') {
+      const step = byCall.get(p.call_id);
+      if (!step || step.kind !== 'bash') continue;
+      let output = p.output;
+      if (output && typeof output === 'object') output = output.content || JSON.stringify(output);
+      output = String(output || '');
+      const code = /"exit_code"\s*:\s*(-?\d+)/.exec(output) || /Exit code:?\s*(-?\d+)/i.exec(output);
+      step.ok = code ? code[1] === '0' : true;
+      step.output = output.slice(-2000);
+    }
+  }
+  return out;
+}
+
+/** The session transcript for a given agent, when didit knows how to read it. */
+export function readTranscript(agent, file) {
+  if (agent === 'claude') return parseTranscript(file);
+  if (agent === 'codex') return parseCodexTranscript(file);
+  return { requests: [], lastAssistantText: '', timeline: [] };
+}
+
 function normCmd(s) {
   return String(s).replace(/\s+/g, ' ').replace(/^\s*(cd\s+\S+\s*&&\s*)+/, '').trim();
 }

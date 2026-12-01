@@ -114,11 +114,19 @@ export function parseEngineOutput(stdout) {
 }
 
 /**
- * Ready-made commands for other coding agents. They run read-only and get the prompt on stdin.
- * Set `engine.modelFlag` (e.g. "-m") and `models` to pick their models.
+ * Ready-made reviewer commands for other coding agents, all read-only, prompt on stdin.
+ * `engine.model` picks the model for every reviewer (the `models` map uses Claude names).
  */
 export const PRESETS = {
-  codex: ['codex', 'exec', '--sandbox', 'read-only', '--ephemeral', '--skip-git-repo-check', '--color', 'never', '{modelArgs}', '-o', '{outputFile}', '-'],
+  codex: {
+    command: ['codex', 'exec', '--sandbox', 'read-only', '--ephemeral', '--skip-git-repo-check', '--color', 'never', '{modelArgs}', '-o', '{outputFile}', '-'],
+    modelFlag: '-m',
+  },
+  gemini: {
+    // "plan" is Gemini CLI's read-only approval mode; -p is appended to the prompt read from stdin.
+    command: ['gemini', '--approval-mode', 'plan', '{modelArgs}', '-p', 'Follow the instructions above and answer with the JSON only.'],
+    modelFlag: '-m',
+  },
 };
 
 let restrictedUnsupported = false;
@@ -149,7 +157,8 @@ export async function runReviewer({ root, config, prompt, schema, model }) {
   const timeoutMs = (config.timeouts.reviewerSeconds || 900) * 1000;
   const engine = config.engine || {};
   const preset = PRESETS[engine.type];
-  const commandTemplate = preset || (engine.type === 'command' && Array.isArray(engine.command) && engine.command.length ? engine.command : null);
+  const commandTemplate = preset ? preset.command : engine.type === 'command' && Array.isArray(engine.command) && engine.command.length ? engine.command : null;
+  const modelFlag = engine.modelFlag || (preset && preset.modelFlag);
   if (commandTemplate) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'didit-engine-'));
     const promptFile = path.join(dir, 'prompt.md');
@@ -161,7 +170,7 @@ export async function runReviewer({ root, config, prompt, schema, model }) {
     fs.writeFileSync(schemaFile, JSON.stringify(schema));
     const usesOutputFile = commandTemplate.some((a) => a.includes('{outputFile}'));
     const command = commandTemplate
-      .flatMap((a) => (a === '{modelArgs}' ? (model && engine.modelFlag ? [engine.modelFlag, model] : []) : [a]))
+      .flatMap((a) => (a === '{modelArgs}' ? (engine.model && modelFlag ? [modelFlag, engine.model] : []) : [a]))
       .map((a) =>
         a.replaceAll('{promptFile}', promptFile).replaceAll('{schemaFile}', schemaFile).replaceAll('{outputFile}', outputFile).replaceAll('{model}', model || ''),
       );

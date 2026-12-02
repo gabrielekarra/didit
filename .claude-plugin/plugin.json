@@ -16,5 +16,11 @@
     "hooks"
   ],
   "homepage": "https://github.com/gabrielekarra/didit",
-  "repository": "https://github.com/gabrielekarra/didit"
+  "repository": "https://github.com/gabrielekarra/didit",
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": [
+      "api.anthropic.com"
+    ]
+  }
 }

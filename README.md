@@ -237,6 +237,17 @@ The reviewers themselves can run on another agent's CLI, read-only:
 - didit never approves, merges or commits anything.
 - If didit itself fails, the hook lets the agent stop normally: it never breaks your session.
 
+## What runs and what leaves your machine
+
+didit opens no network connection of its own and runs no git command that talks to a remote. It runs on your machine, as your user. Here is everything it starts, reads, writes and sends.
+
+- **Hooks.** The Claude Code plugin registers two hooks that run `node bin/didit.js`: `SessionStart` adds the working rules to the agent's context, and `Stop` starts the review, only when the agent ends its turn with the closing block.
+- **Your tests.** didit runs your own test command (`testCommand` in `.didit/config.json`). In deep mode it runs it again in throwaway git worktrees in the system temp directory, removed afterwards. Those runs do whatever your tests do, including any network access they make.
+- **Reviewers.** Each reviewer is a separate `claude -p` process with `Read`, `Grep` and `Glob` only: no shell, no edits, no web search or fetch. With `engine.type` set to `codex`, `gemini` or `command`, the reviewers run on that CLI instead.
+- **What the reviewers receive.** The diff of the change, the agent's closing message, the request taken from the session, your project's rule files, and whatever files of the repository they choose to read, read-only. That text goes to the provider the reviewer CLI is configured to use: by default the Anthropic API (`api.anthropic.com`), otherwise the provider of the Codex or Gemini CLI, or whatever your own command talks to.
+- **What it writes.** `.didit/.state/` in your repository (review state and the last report, excluded from git), temporary files in the system temp directory while a reviewer on another CLI runs, and the temporary worktrees above.
+- **If your code must not leave your machine,** set `"hook": { "enabled": false }`, or point `engine` at a command that runs a local model.
+
 ## Limits
 
 - The automatic checks are heuristics. They know the usual test and debug patterns of JS/TS, Python, Java/Kotlin, Go, Ruby, Rust, C# and PHP. The model reviewers work on any language.

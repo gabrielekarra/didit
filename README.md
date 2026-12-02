@@ -97,6 +97,8 @@ The reviewers read your `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.
 
 or, from a local checkout: `git clone https://github.com/gabrielekarra/didit` and `claude --plugin-dir ./didit`.
 
+**doneit, the Claude directory edition.** The Claude plugin directory accepts only plugins made of instructions from organizations that are not verified, so it cannot take hooks or scripts. [`plugins/doneit`](plugins/doneit) is the same review written as instructions for Claude: the closing block (I did / I tested / Next step), `/doneit:review` with independent read-only reviewers, and a hand-made deep mode. It runs when you ask, not automatically at the end of every task, and it has no mutation runner or other review engines. The full didit above stays the one to use for those.
+
 **CLI** (for manual reviews, pre-commit and other agents). It needs Node 18+ and has no dependencies:
 
 ```

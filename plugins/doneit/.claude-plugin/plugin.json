@@ -1,0 +1,20 @@
+{
+  "name": "doneit",
+  "displayName": "doneit",
+  "version": "0.1.0",
+  "description": "Did your agent do what you asked? A review you can run when a task ends: it checks the request, the tests and the size of the change, and tells Claude what to fix. Instructions only, no scripts or hooks.",
+  "author": {
+    "name": "gabrielekarra",
+    "url": "https://github.com/gabrielekarra"
+  },
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "testing",
+    "verification",
+    "pull-request"
+  ],
+  "homepage": "https://github.com/gabrielekarra/didit",
+  "repository": "https://github.com/gabrielekarra/didit",
+  "icon": "./.claude-plugin/icon.png"
+}
